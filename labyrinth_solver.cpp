@@ -4,12 +4,6 @@
 #include <vector>
 #include <string>
 
-struct DATA{
-    int num_a;
-    int num_b;
-    int length;
-};
-
 void ToVector(std::ifstream& file, std::vector<std::vector<char>>& Labyrinth) {
     std::string temporary;
     while (std::getline(file, temporary)) {
@@ -20,6 +14,27 @@ void ToVector(std::ifstream& file, std::vector<std::vector<char>>& Labyrinth) {
     }
     
     file.close();
+}
+
+bool ShowAllTemp(const int& y, const int& x, const std::vector<std::pair<int, int>>& vertices) {
+    for (const std::pair<int, int>& V : vertices) {
+        if ((V.first == y) && (V.second == x))
+            return true;
+    }
+    return false;
+}
+
+void ShowAll(const std::vector<std::vector<char>>& Labyrinth, const std::vector<std::pair<int, int>>& vertices) {
+    for (int i = 0; i < Labyrinth.size(); ++i) {
+        for (int j = 0; j < Labyrinth[i].size(); ++j) {
+            if (ShowAllTemp(i, j, vertices)) {
+                std::cout << "M";
+            } else {
+                std::cout << Labyrinth[i][j];
+            }
+        }
+        std::cout << std::endl;
+    }  
 }
 
 // Найдем все вершины
@@ -36,7 +51,7 @@ void Find_S_F_Vertices(const std::vector<std::vector<char>>& Labyrinth, std::vec
                 finish.second = j;
                 vertices.push_back(finish);
             }
-            // Идея нахождения вершин: если вокруг дорожной клетки больше 2 таких же дорожных - это вершина(помимо вперед и назад есть, например, вправо). 
+            // Идея нахождения вершин - если возможно осуществить один из 4 вариантов: вверх+вправо, вверх+влево, вниз+вправо, вниз+влево, то у нас имеется поворот!
             if ((i > 0) && (i < Labyrinth.size() - 1) && (j > 0) && (j < Labyrinth[i].size() - 1) && (Labyrinth[i][j] == ' ')) {
                 if (((Labyrinth[i][j + 1] == ' ') || (Labyrinth[i][j - 1] == ' ')) && ((Labyrinth[i + 1][j] == ' ') || (Labyrinth[i - 1][j] == ' ')))
                     vertices.push_back({i, j});
@@ -62,36 +77,34 @@ bool FastCheck(const std::vector<std::vector<char>>& Labyrinth, const std::pair<
 }
 
 // Найдем длины всех ребер 
-void FindMatrix(const std::vector<std::vector<char>>& Labyrinth, const std::vector<std::pair<int, int>>& vertices, std::vector<DATA>& matrix) {
-    DATA temporary;
+void FindMatrix(const std::vector<std::vector<char>>& Labyrinth, const std::vector<std::pair<int, int>>& vertices, 
+    std::vector<std::pair<int, int>>& edges, std::vector<int>& edges_length) {
+    std::pair<int, int> temporary;
     for (int i = 0; i < vertices.size() - 1; ++i) {
         for (int j = i + 1; j < vertices.size(); ++j) {
             if (vertices[i].first == vertices[j].first) {
                 if (FastCheck(Labyrinth, vertices[i], vertices[j])) {
-                    temporary.num_a = i;
-                    temporary.num_b = j;
-                    temporary.length = std::abs(vertices[i].second - vertices[j].second);
-                    matrix.push_back(temporary);
+                    temporary.first = i;
+                    temporary.second = j;
+                    edges.push_back(temporary);
+                    edges_length.push_back(std::abs(vertices[i].second - vertices[j].second));
                 }
             } else if (vertices[i].second == vertices[j].second) {
                 if (FastCheck(Labyrinth, vertices[i], vertices[j])) {
-                    temporary.num_a = i;
-                    temporary.num_b = j;
-                    temporary.length = std::abs(vertices[i].first - vertices[j].first);
-                    matrix.push_back(temporary);
+                    temporary.first = i;
+                    temporary.second = j;
+                    edges.push_back(temporary);
+                    edges_length.push_back(std::abs(vertices[i].first - vertices[j].first));
                 }
             } 
         }
     }
 }
 
-void ShowMatrix(const std::vector<DATA>& matrix) {
+void ShowMatrix(const std::vector<std::pair<int, int>>& edges, const std::vector<int>& edges_length) {
     std::cout << "Vertic A:\tVertic B:\tLength:" << std::endl;
-    int count(1);
-    for (const DATA& M : matrix) {
-        std::cout << count << ") " << M.num_a << "\t" << M.num_b << "\t" << M.length << std::endl;
-        ++count;
-    }
+    for (int i = 0; i < edges.size(); ++i)
+        std::cout << i + 1 << ") " << edges[i].first << "\t" << edges[i].second << "\t" << edges_length[i] << std::endl;
 }
 
 int main() {
@@ -104,13 +117,13 @@ int main() {
     std::vector<std::pair<int, int>> vertices;
     // Найдем все вершины
     Find_S_F_Vertices(Labyrinth, vertices, start, finish);
+    ShowAll(Labyrinth, vertices);
     
     // Найдем длины всех ребер 
-    std::vector<DATA> matrix;
-    FindMatrix(Labyrinth, vertices, matrix);
-    // ShowMatrix(matrix);
-
-    
+    std::vector<std::pair<int, int>> edges;
+    std::vector<int> edges_length;
+    FindMatrix(Labyrinth, vertices, edges, edges_length);
+    // ShowMatrix(edges, edges_length);
     
     return 0;
 }
