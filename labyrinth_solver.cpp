@@ -5,9 +5,10 @@
 #include <string>
 
 struct VERTICES{
-    int x;
-    int y;
-    std::pair<int, int> friends[4];
+    int N;
+    int S;
+    int W;
+    int E;
 };
 
 void ToVector(std::ifstream& file, std::vector<std::vector<char>>& Labyrinth) {
@@ -18,7 +19,6 @@ void ToVector(std::ifstream& file, std::vector<std::vector<char>>& Labyrinth) {
             row.push_back(L);
         Labyrinth.push_back(row);
     }
-    
     file.close();
 }
 
@@ -45,92 +45,91 @@ void ShowAll(const std::vector<std::vector<char>>& Labyrinth, const std::vector<
 
 // Найдем все вершины
 void Find_S_F_Vertices(const std::vector<std::vector<char>>& Labyrinth, std::vector<std::pair<int, int>>& vertices, 
-    std::pair<int, int>& start, std::pair<int, int>& finish) {
+    std::vector<std::vector<bool>>& vertices_matrix, std::pair<int, int>& start, std::pair<int, int>& finish) {
     for (int i = 0; i < Labyrinth.size(); ++i) {
         for (int j = 0; j < Labyrinth[i].size(); ++j) {
             if (Labyrinth[i][j] == 'S') {
                 start.first = i;
                 start.second = j;
                 vertices.push_back(start);
+                vertices_matrix[i][j] = true;
             } else if (Labyrinth[i][j] == 'F') {
                 finish.first = i;
                 finish.second = j;
                 vertices.push_back(finish);
+                vertices_matrix[i][j] = true;
             }
             /*Идея нахождения вершин - если возможно осуществить один из 4 вариантов: 
             вверх+вправо, вверх+влево, вниз+вправо, вниз+влево, то у нас имеется поворот(вершина)!*/
             if ((i > 0) && (i < Labyrinth.size() - 1) && (j > 0) && (j < Labyrinth[i].size() - 1) && (Labyrinth[i][j] == ' ')) {
-                if (((Labyrinth[i][j + 1] == ' ') || (Labyrinth[i][j - 1] == ' ')) && ((Labyrinth[i + 1][j] == ' ') || (Labyrinth[i - 1][j] == ' ')))
+                if (((Labyrinth[i][j + 1] == ' ') || (Labyrinth[i][j - 1] == ' ')) && ((Labyrinth[i + 1][j] == ' ') || (Labyrinth[i - 1][j] == ' '))) {
                     vertices.push_back({i, j});
+                    vertices_matrix[i][j] = true;
+                }
             }
         }
     }  
 }
 
-// Проверка на стены
-bool FastCheck(const std::vector<std::vector<char>>& Labyrinth, const std::pair<int, int>& A, const std::pair<int, int>& B) {
-    if (A.first == B.first) {
-        for (int i = std::min(A.second, B.second); i < std::max(A.second, B.second); ++i) {
-            if (Labyrinth[A.first][i] == '#')
-                return false;
-        }
-    } else if (A.second == B.second) {
-        for (int i = std::min(A.first, B.first); i < std::max(A.first, B.first); ++i) {
-            if (Labyrinth[i][B.second] == '#')
-                return false;
-        }
+int FastFind(const std::vector<std::pair<int, int>>& vertices, const int& y, const int& x) {
+    for (int i = 0; i < vertices.size(); ++i) {
+        if ((vertices[i].first == y) && (vertices[i].second == x))
+            return i; 
     }
-    return true;
+    return -1;
 }
 
-// Найдем длины всех ребер 
-void FindMatrix(const std::vector<std::vector<char>>& Labyrinth, const std::vector<std::pair<int, int>>& vertices, 
-    std::vector<std::pair<int, int>>& edges, std::vector<int>& edges_length) {
-    std::pair<int, int> temporary;
-    for (int i = 0; i < vertices.size() - 1; ++i) {
-        for (int j = i + 1; j < vertices.size(); ++j) {
-            if (vertices[i].first == vertices[j].first) {
-                if (FastCheck(Labyrinth, vertices[i], vertices[j])) {
-                    temporary.first = i;
-                    temporary.second = j;
-                    edges.push_back(temporary);
-                    edges_length.push_back(std::abs(vertices[i].second - vertices[j].second));
-                }
-            } else if (vertices[i].second == vertices[j].second) {
-                if (FastCheck(Labyrinth, vertices[i], vertices[j])) {
-                    temporary.first = i;
-                    temporary.second = j;
-                    edges.push_back(temporary);
-                    edges_length.push_back(std::abs(vertices[i].first - vertices[j].first));
-                }
-            } 
+void FindNeighbors(const std::vector<std::pair<int, int>>& vertices, const std::vector<std::vector<char>>& Labyrinth,
+    const std::vector<std::vector<bool>>& vertices_matrix, std::vector<VERTICES>& vertices_neighbors) {
+    for (int i = 0; i < vertices.size(); ++i) {
+        // Север
+        for (int j = vertices[i].first; j > 0; --j) {
+            if (vertices_matrix[j][vertices[i].second] && (Labyrinth[j][vertices[i].second] != '#')) 
+                vertices_neighbors[i].N = FastFind(vertices, j, vertices[i].second);
+        }
+        // Юг
+        for (int j = vertices[i].first; j < Labyrinth.size(); ++j) {
+            if (vertices_matrix[j][vertices[i].second] && (Labyrinth[j][vertices[i].second] != '#')) 
+                vertices_neighbors[i].S = FastFind(vertices, j, vertices[i].second);
+        }
+        // Запад
+        for (int j = vertices[i].second; j > 0; --j) {
+            if (vertices_matrix[vertices[i].first][j] && (Labyrinth[vertices[i].first][j] != '#')) 
+                vertices_neighbors[i].W = FastFind(vertices, vertices[i].first, j);
+        }
+        // Восток
+        for (int j = vertices[i].second; j < Labyrinth[0].size(); ++j) {
+            if (vertices_matrix[vertices[i].first][j] && (Labyrinth[vertices[i].first][j] != '#')) 
+                vertices_neighbors[i].E = FastFind(vertices, vertices[i].first, j);
         }
     }
 }
 
-void ShowMatrix(const std::vector<std::pair<int, int>>& edges, const std::vector<int>& edges_length) {
-    std::cout << "Vertic A:\tVertic B:\tLength:" << std::endl;
-    for (int i = 0; i < edges.size(); ++i)
-        std::cout << i + 1 << ") " << edges[i].first << "\t" << edges[i].second << "\t" << edges_length[i] << std::endl;
+void ShowNeighbors(const std::vector<std::pair<int, int>>& vertices, const std::vector<VERTICES>& vertices_neighbors) {
+    std::cout << "Vert:\tN:\tS:\tW:\tE:\t" << std::endl;
+    for (int i = 0; i < vertices.size(); ++i) {
+        std::cout << "(" << vertices[i].first << ", " << vertices[i].second << ") - " << 
+        vertices_neighbors[i].N << "\t" << vertices_neighbors[i].S << "\t" << 
+        vertices_neighbors[i].W << "\t" << vertices_neighbors[i].E << "\t" << std::endl;
+    }
 }
 
 int main() {
     // std::ifstream file("labirint.txt"); 
-    std::ifstream file("labyrinth_snake.txt"); 
+    std::ifstream file("labyrinth_snake.txt");
     std::vector<std::vector<char>> Labyrinth;
     ToVector(file, Labyrinth);
     
     std::pair<int, int> start(0, 0), finish(0, 0);
     std::vector<std::pair<int, int>> vertices;
+    std::vector<std::vector<bool>> vertices_matrix(Labyrinth.size(), std::vector<bool>(Labyrinth[0].size(), false));
     // Найдем все вершины
-    Find_S_F_Vertices(Labyrinth, vertices, start, finish);
+    Find_S_F_Vertices(Labyrinth, vertices, vertices_matrix, start, finish);
     ShowAll(Labyrinth, vertices);
     
-    // Найдем длины всех ребер 
-    std::vector<std::pair<int, int>> edges;
-    std::vector<int> edges_length;
-    FindMatrix(Labyrinth, vertices, edges, edges_length);
-    // ShowMatrix(edges, edges_length);
+    std::vector<VERTICES> vertices_neighbors(vertices.size(), {0, 0, 0, 0});
+    FindNeighbors(vertices, Labyrinth, vertices_matrix, vertices_neighbors);
+    ShowNeighbors(vertices, vertices_neighbors);
     
     return 0;
 }
