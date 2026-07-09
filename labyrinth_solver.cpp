@@ -4,6 +4,12 @@
 #include <vector>
 #include <string>
 
+struct VERTICES{
+    int x;
+    int y;
+    std::pair<int, int> friends[4];
+};
+
 void ToVector(std::ifstream& file, std::vector<std::vector<char>>& Labyrinth) {
     std::string temporary;
     while (std::getline(file, temporary)) {
@@ -51,7 +57,8 @@ void Find_S_F_Vertices(const std::vector<std::vector<char>>& Labyrinth, std::vec
                 finish.second = j;
                 vertices.push_back(finish);
             }
-            // Идея нахождения вершин - если возможно осуществить один из 4 вариантов: вверх+вправо, вверх+влево, вниз+вправо, вниз+влево, то у нас имеется поворот!
+            /*Идея нахождения вершин - если возможно осуществить один из 4 вариантов: 
+            вверх+вправо, вверх+влево, вниз+вправо, вниз+влево, то у нас имеется поворот(вершина)!*/
             if ((i > 0) && (i < Labyrinth.size() - 1) && (j > 0) && (j < Labyrinth[i].size() - 1) && (Labyrinth[i][j] == ' ')) {
                 if (((Labyrinth[i][j + 1] == ' ') || (Labyrinth[i][j - 1] == ' ')) && ((Labyrinth[i + 1][j] == ' ') || (Labyrinth[i - 1][j] == ' ')))
                     vertices.push_back({i, j});
