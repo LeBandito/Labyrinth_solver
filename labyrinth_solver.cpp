@@ -84,23 +84,31 @@ void FindNeighbors(const std::vector<std::pair<int, int>>& vertices, const std::
     for (int i = 0; i < vertices.size(); ++i) {
         // Север
         for (int j = vertices[i].first; j > 0; --j) {
-            if (vertices_matrix[j][vertices[i].second] && (Labyrinth[j][vertices[i].second] != '#')) 
+            if (vertices_matrix[j][vertices[i].second] && (Labyrinth[j][vertices[i].second] != '#')) {
                 vertices_neighbors[i].N = FastFind(vertices, j, vertices[i].second);
+                break;
+            }
         }
         // Юг
         for (int j = vertices[i].first; j < Labyrinth.size(); ++j) {
-            if (vertices_matrix[j][vertices[i].second] && (Labyrinth[j][vertices[i].second] != '#')) 
+            if (vertices_matrix[j][vertices[i].second] && (Labyrinth[j][vertices[i].second] != '#')) {
                 vertices_neighbors[i].S = FastFind(vertices, j, vertices[i].second);
+                break;
+            }
         }
         // Запад
         for (int j = vertices[i].second; j > 0; --j) {
-            if (vertices_matrix[vertices[i].first][j] && (Labyrinth[vertices[i].first][j] != '#')) 
+            if (vertices_matrix[vertices[i].first][j] && (Labyrinth[vertices[i].first][j] != '#')) {
                 vertices_neighbors[i].W = FastFind(vertices, vertices[i].first, j);
+                break;
+            }
         }
         // Восток
         for (int j = vertices[i].second; j < Labyrinth[0].size(); ++j) {
-            if (vertices_matrix[vertices[i].first][j] && (Labyrinth[vertices[i].first][j] != '#')) 
+            if (vertices_matrix[vertices[i].first][j] && (Labyrinth[vertices[i].first][j] != '#')) {
                 vertices_neighbors[i].E = FastFind(vertices, vertices[i].first, j);
+                break;
+            }
         }
     }
 }
