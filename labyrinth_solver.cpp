@@ -3,6 +3,7 @@
 #include <fstream>
 #include <vector>
 #include <string>
+#include <queue>
 
 struct VERTICES{
     int N;
@@ -20,14 +21,6 @@ void ToVector(std::ifstream& file, std::vector<std::vector<char>>& Labyrinth) {
         Labyrinth.push_back(row);
     }
     file.close();
-}
-
-bool ShowAllTemp(const int& y, const int& x, const std::vector<std::pair<int, int>>& vertices) {
-    for (const std::pair<int, int>& V : vertices) {
-        if ((V.first == y) && (V.second == x))
-            return true;
-    }
-    return false;
 }
 
 void ShowAll(const std::vector<std::vector<char>>& Labyrinth) {
@@ -140,6 +133,71 @@ void ShowNeighbors(const std::vector<std::pair<int, int>>& vertices, const std::
     }
 }
 
+void BFS(const std::vector<std::pair<int, int>>& vertices, const std::vector<VERTICES>& vertices_neighbors,
+    std::vector<int>& winner_path, const int& start_id, const int& finish_id) {
+    std::queue<int> Q;
+    std::vector<bool> visited(vertices_neighbors.size(), false);
+    std::vector<int> parent(vertices_neighbors.size(), -1);
+    
+    visited[start_id] = true;
+    Q.push(start_id);
+    
+    while (!Q.empty()) {
+        int v = Q.front();
+        Q.pop();
+        if (v == finish_id) {
+            int current = finish_id;
+            while (current != -1) {
+                winner_path.push_back(current);
+                current = parent[current];
+            }
+            break;
+        }
+        
+        if ((vertices_neighbors[v].N != -1) && (visited[vertices_neighbors[v].N] == false)) {
+            visited[vertices_neighbors[v].N] = true;
+            parent[vertices_neighbors[v].N] = v;
+            Q.push(vertices_neighbors[v].N);
+        }
+        if ((vertices_neighbors[v].S != -1) && (visited[vertices_neighbors[v].S] == false)) {
+            visited[vertices_neighbors[v].S] = true;
+            parent[vertices_neighbors[v].S] = v;
+            Q.push(vertices_neighbors[v].S);
+        }
+        if ((vertices_neighbors[v].W != -1) && (visited[vertices_neighbors[v].W] == false)) {
+            visited[vertices_neighbors[v].W] = true;
+            parent[vertices_neighbors[v].W] = v;
+            Q.push(vertices_neighbors[v].W);
+        }
+        if ((vertices_neighbors[v].E != -1) && (visited[vertices_neighbors[v].E] == false)) {
+            visited[vertices_neighbors[v].E] = true;
+            parent[vertices_neighbors[v].E] = v;
+            Q.push(vertices_neighbors[v].E);
+        }
+    }
+}
+
+bool FastCheck(const std::vector<std::pair<int, int>>& vertices, const std::vector<int>& winner_path, const int& y, const int& x) {
+    for (int i = 0; i < winner_path.size(); ++i) {
+        if ((vertices[winner_path[i]].first == y) && (vertices[winner_path[i]].second == x))
+            return true;
+    }
+    return false;
+}
+
+void ShowWinnerRoute(const std::vector<std::vector<char>>& Labyrinth, const std::vector<std::pair<int, int>>& vertices, const std::vector<int>& winner_path) {
+    for (int i = 0; i < Labyrinth.size(); ++i) {
+        for (int j = 0; j < Labyrinth[i].size(); ++j) {
+            if (FastCheck(vertices, winner_path, i, j)) {
+                std::cout << "0";
+            } else {
+                std::cout << Labyrinth[i][j];
+            }
+        }
+        std::cout << std::endl;
+    }  
+}
+
 int main() {
     // std::ifstream file("labirint.txt"); 
     std::ifstream file("labyrinth_snake.txt");
@@ -154,7 +212,15 @@ int main() {
     
     std::vector<VERTICES> vertices_neighbors(vertices.size(), {-1, -1, -1, -1});
     FindNeighbors(vertices, Labyrinth, vertices_neighbors);
-    ShowNeighbors(vertices, vertices_neighbors);
+    // ShowNeighbors(vertices, vertices_neighbors);
+    
+    int start_id = FastFind(vertices, start.first, start.second);
+    int finish_id = FastFind(vertices, finish.first, finish.second);
+    std::vector<int> winner_path;
+    BFS(vertices, vertices_neighbors, winner_path, start_id, finish_id);
+    
+    std::cout << "AAAAAAAAAAAAAAA" << std::endl;
+    ShowWinnerRoute(Labyrinth, vertices, winner_path);
     
     return 0;
 }
