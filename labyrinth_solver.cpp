@@ -5,13 +5,6 @@
 #include <string>
 #include <queue>
 
-struct VERTICES{
-    int N;
-    int S;
-    int W;
-    int E;
-};
-
 void ToVector(std::ifstream& file, std::vector<std::vector<char>>& Labyrinth) {
     std::string temporary;
     while (std::getline(file, temporary)) {
@@ -68,44 +61,27 @@ int FastFind(const std::vector<std::pair<int, int>>& vertices, const int& y, con
     return -1;
 }
 
+bool CheckWall(const std::vector<std::vector<char>>& Labyrinth, const std::pair<int, int>& A, const std::pair<int, int>& B) {
+    if (A.first == B.first) {
+        for (int i = std::min(A.second, B.second); i < std::max(A.second, B.second); ++i) {
+            if (Labyrinth[A.first][i] == '#') 
+                return false;
+        }
+    } else if (A.second == B.second) {
+        for (int i = std::min(A.first, B.first); i < std::max(A.first, B.first); ++i) {
+            if (Labyrinth[i][A.second] == '#') 
+                return false;
+        }
+    }
+    return true;
+}
+
 void FindNeighbors(const std::vector<std::pair<int, int>>& vertices, const std::vector<std::vector<char>>& Labyrinth, 
-    std::vector<VERTICES>& vertices_neighbors) {
-    for (int i = 0; i < vertices.size(); ++i) {
-        // Север
-        for (int j = vertices[i].first - 1; j >= 0; --j) {
-            if (Labyrinth[j][vertices[i].second] == 'M') {
-                vertices_neighbors[i].N = FastFind(vertices, j, vertices[i].second);
-                break;
-            } else if (Labyrinth[j][vertices[i].second] == '#') {
-                break;
-            }
-        }
-        // Юг
-        for (int j = vertices[i].first + 1; j < Labyrinth.size(); ++j) {
-            if (Labyrinth[j][vertices[i].second] == 'M') {
-                vertices_neighbors[i].S = FastFind(vertices, j, vertices[i].second);
-                break;
-            } else if (Labyrinth[j][vertices[i].second] == '#') {
-                break;
-            }
-        }
-        // Запад
-        for (int j = vertices[i].second - 1; j >= 0; --j) {
-            if (Labyrinth[vertices[i].first][j] == 'M') {
-                vertices_neighbors[i].W = FastFind(vertices, vertices[i].first, j);
-                break;
-            } else if (Labyrinth[vertices[i].first][j] == '#') {
-                break;
-            }
-        }
-        // Восток
-        for (int j = vertices[i].second + 1; j < Labyrinth[0].size(); ++j) {
-            if (Labyrinth[vertices[i].first][j] == 'M') {
-                vertices_neighbors[i].E = FastFind(vertices, vertices[i].first, j);
-                break;
-            } else if (Labyrinth[vertices[i].first][j] == '#') {
-                break;
-            }
+    std::vector<std::vector<bool>>& vertices_neighbors) {
+    for (int i = 0; i < vertices.size() - 1; ++i) {
+        for (int j = i + 1; j < vertices.size(); ++j) {
+            if ((vertices[i].first == vertices[j].first) || (vertices[i].second == vertices[j].second)) 
+                vertices_neighbors[i][j] == CheckWall(Labyrinth, vertices[i], vertices[j]);
         }
     }
 }
@@ -133,7 +109,7 @@ void ShowNeighbors(const std::vector<std::pair<int, int>>& vertices, const std::
     }
 }
 
-void BFS(const std::vector<std::pair<int, int>>& vertices, const std::vector<VERTICES>& vertices_neighbors,
+void BFS(const std::vector<std::pair<int, int>>& vertices, const std::vector<std::vector<bool>>& vertices_neighbors,
     std::vector<int>& winner_path, const int& start_id, const int& finish_id) {
     std::queue<int> Q;
     std::vector<bool> visited(vertices_neighbors.size(), false);
@@ -210,7 +186,8 @@ int main() {
     Find_S_F_Vertices(Labyrinth, vertices, start, finish);
     ShowAll(Labyrinth);
     
-    std::vector<VERTICES> vertices_neighbors(vertices.size(), {-1, -1, -1, -1});
+    // Все же лучше матрица смежности масок
+    std::vector<std::vector<bool>> vertices_neighbors(vertices.size(), std::vector<bool>(false, vertices.size()));
     FindNeighbors(vertices, Labyrinth, vertices_neighbors);
     // ShowNeighbors(vertices, vertices_neighbors);
     
