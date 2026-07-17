@@ -26,7 +26,7 @@ void ShowAll(const std::vector<std::vector<char>>& Labyrinth) {
 }
 
 // Найдем все вершины
-void Find_S_F_Vertices(std::vector<std::vector<char>>& Labyrinth, std::vector<std::pair<int, int>>& vertices, 
+void Find_S_F_Vertices(const std::vector<std::vector<char>>& Labyrinth, std::vector<std::pair<int, int>>& vertices, 
     std::pair<int, int>& start, std::pair<int, int>& finish) {
     for (int i = 0; i < Labyrinth.size(); ++i) {
         for (int j = 0; j < Labyrinth[i].size(); ++j) {
@@ -34,19 +34,16 @@ void Find_S_F_Vertices(std::vector<std::vector<char>>& Labyrinth, std::vector<st
                 start.first = i;
                 start.second = j;
                 vertices.push_back(start);
-                Labyrinth[i][j] = 'M';
             } else if (Labyrinth[i][j] == 'F') {
                 finish.first = i;
                 finish.second = j;
                 vertices.push_back(finish);
-                Labyrinth[i][j] = 'M';
             }
             /*Идея нахождения вершин - если возможно осуществить один из 4 вариантов: 
             вверх+вправо, вверх+влево, вниз+вправо, вниз+влево, то у нас имеется поворот(вершина)!*/
             if ((i > 0) && (i < Labyrinth.size() - 1) && (j > 0) && (j < Labyrinth[i].size() - 1) && (Labyrinth[i][j] == ' ')) {
                 if (((Labyrinth[i][j + 1] == ' ') || (Labyrinth[i][j - 1] == ' ')) && ((Labyrinth[i + 1][j] == ' ') || (Labyrinth[i - 1][j] == ' '))) {
                     vertices.push_back({i, j});
-                    Labyrinth[i][j] = 'M';
                 }
             }
         }
@@ -63,12 +60,12 @@ int FastFind(const std::vector<std::pair<int, int>>& vertices, const int& y, con
 
 bool CheckWall(const std::vector<std::vector<char>>& Labyrinth, const std::pair<int, int>& A, const std::pair<int, int>& B) {
     if (A.first == B.first) {
-        for (int i = std::min(A.second, B.second); i < std::max(A.second, B.second); ++i) {
+        for (int i = std::min(A.second, B.second) + 1; i < std::max(A.second, B.second); ++i) {
             if (Labyrinth[A.first][i] == '#') 
                 return false;
         }
     } else if (A.second == B.second) {
-        for (int i = std::min(A.first, B.first); i < std::max(A.first, B.first); ++i) {
+        for (int i = std::min(A.first, B.first) + 1; i < std::max(A.first, B.first); ++i) {
             if (Labyrinth[i][A.second] == '#') 
                 return false;
         }
@@ -80,40 +77,32 @@ void FindNeighbors(const std::vector<std::pair<int, int>>& vertices, const std::
     std::vector<std::vector<bool>>& vertices_neighbors) {
     for (int i = 0; i < vertices.size() - 1; ++i) {
         for (int j = i + 1; j < vertices.size(); ++j) {
-            if ((vertices[i].first == vertices[j].first) || (vertices[i].second == vertices[j].second)) 
-                vertices_neighbors[i][j] == CheckWall(Labyrinth, vertices[i], vertices[j]);
+            if ((vertices[i].first == vertices[j].first) || (vertices[i].second == vertices[j].second)) {
+                vertices_neighbors[i][j] = CheckWall(Labyrinth, vertices[i], vertices[j]);
+                vertices_neighbors[j][i] = CheckWall(Labyrinth, vertices[i], vertices[j]);
+            }
         }
     }
 }
 
-void ShowNeighbors(const std::vector<std::pair<int, int>>& vertices, const std::vector<VERTICES>& vertices_neighbors) {
-    std::cout << "Vert:\t\tN:\tS:\tW:\tE:\t" << std::endl;
+void ShowNeighbors(const std::vector<std::pair<int, int>>& vertices, const std::vector<std::vector<bool>>& vertices_neighbors) {
+    std::cout << "Vert:\t" << std::endl;
     for (int i = 0; i < vertices.size(); ++i) {
-        std::cout << "(" << vertices[i].first << ", " << vertices[i].second << ") \t- ";
+        std::cout << "(" << vertices[i].first << ", " << vertices[i].second << "):" << std::endl;
         
-        if (vertices_neighbors[i].N != -1) 
-        { std::cout << "(" << vertices[vertices_neighbors[i].N].first << ", " << vertices[vertices_neighbors[i].N].second << "), "; } 
-        else { std::cout << "(-1, -1), "; }
-        
-        if (vertices_neighbors[i].S != -1) 
-        { std::cout << "(" << vertices[vertices_neighbors[i].S].first << ", " << vertices[vertices_neighbors[i].S].second << "), "; } 
-        else { std::cout << "(-1, -1), "; }
-        
-        if (vertices_neighbors[i].W != -1) 
-        { std::cout << "(" << vertices[vertices_neighbors[i].W].first << ", " << vertices[vertices_neighbors[i].W].second << "), "; } 
-        else { std::cout << "(-1, -1), "; }
-        
-        if (vertices_neighbors[i].E != -1) 
-        { std::cout << "(" << vertices[vertices_neighbors[i].E].first << ", " << vertices[vertices_neighbors[i].E].second << ");" << std::endl;} 
-        else { std::cout << "(-1, -1);" << std::endl; }
+        for (int j = 0; j < vertices_neighbors[i].size(); ++j) {
+            if (vertices_neighbors[i][j])
+                std::cout << "(" << vertices[j].first << ", " << vertices[j].second << "), ";
+        }
+        std::cout << std::endl;
     }
 }
 
 void BFS(const std::vector<std::pair<int, int>>& vertices, const std::vector<std::vector<bool>>& vertices_neighbors,
     std::vector<int>& winner_path, const int& start_id, const int& finish_id) {
     std::queue<int> Q;
-    std::vector<bool> visited(vertices_neighbors.size(), false);
-    std::vector<int> parent(vertices_neighbors.size(), -1);
+    std::vector<bool> visited(vertices.size(), false);
+    std::vector<int> parent(vertices.size(), -1);
     
     visited[start_id] = true;
     Q.push(start_id);
@@ -130,32 +119,19 @@ void BFS(const std::vector<std::pair<int, int>>& vertices, const std::vector<std
             break;
         }
         
-        if ((vertices_neighbors[v].N != -1) && (visited[vertices_neighbors[v].N] == false)) {
-            visited[vertices_neighbors[v].N] = true;
-            parent[vertices_neighbors[v].N] = v;
-            Q.push(vertices_neighbors[v].N);
-        }
-        if ((vertices_neighbors[v].S != -1) && (visited[vertices_neighbors[v].S] == false)) {
-            visited[vertices_neighbors[v].S] = true;
-            parent[vertices_neighbors[v].S] = v;
-            Q.push(vertices_neighbors[v].S);
-        }
-        if ((vertices_neighbors[v].W != -1) && (visited[vertices_neighbors[v].W] == false)) {
-            visited[vertices_neighbors[v].W] = true;
-            parent[vertices_neighbors[v].W] = v;
-            Q.push(vertices_neighbors[v].W);
-        }
-        if ((vertices_neighbors[v].E != -1) && (visited[vertices_neighbors[v].E] == false)) {
-            visited[vertices_neighbors[v].E] = true;
-            parent[vertices_neighbors[v].E] = v;
-            Q.push(vertices_neighbors[v].E);
+        for (int i = 0; i < vertices_neighbors[v].size(); ++i) {
+            if ((vertices_neighbors[v][i] || vertices_neighbors[i][v]) && (!visited[i])) {
+                visited[i] = true;
+                parent[i] = v;
+                Q.push(i);
+            }
         }
     }
 }
 
 bool FastCheck(const std::vector<std::pair<int, int>>& vertices, const std::vector<int>& winner_path, const int& y, const int& x) {
     for (int i = 0; i < winner_path.size(); ++i) {
-        if ((vertices[winner_path[i]].first == y) && (vertices[winner_path[i]].second == x))
+        if ((vertices[winner_path[i]].first == y) && (vertices[winner_path[i]].second == x)) 
             return true;
     }
     return false;
@@ -184,10 +160,10 @@ int main() {
     std::vector<std::pair<int, int>> vertices;
     // Найдем все вершины
     Find_S_F_Vertices(Labyrinth, vertices, start, finish);
-    ShowAll(Labyrinth);
+    // ShowAll(Labyrinth);
     
     // Все же лучше матрица смежности масок
-    std::vector<std::vector<bool>> vertices_neighbors(vertices.size(), std::vector<bool>(false, vertices.size()));
+    std::vector<std::vector<bool>> vertices_neighbors(vertices.size(), std::vector<bool>(vertices.size(), false));
     FindNeighbors(vertices, Labyrinth, vertices_neighbors);
     // ShowNeighbors(vertices, vertices_neighbors);
     
